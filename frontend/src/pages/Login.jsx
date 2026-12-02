@@ -4,10 +4,12 @@ import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { parseError } from '../api/client.js';
 import { Field } from '../components/ui.jsx';
+import { useRegistrationEnabled } from '../hooks/useRegistrationEnabled.js';
 import AuthShell from './AuthShell.jsx';
 
 export default function Login() {
   const { login } = useAuth();
+  const registrationEnabled = useRegistrationEnabled();
   const navigate = useNavigate();
   const [form, setForm] = useState({ email: '', password: '' });
   const [errors, setErrors] = useState({});
@@ -27,8 +29,8 @@ export default function Login() {
     if (Object.keys(errs).length) return;
     setBusy(true);
     try {
-      await login(form.email.trim(), form.password);
-      navigate('/dashboard', { replace: true });
+      const u = await login(form.email.trim(), form.password);
+      navigate(u.role === 'ADMIN' ? '/admin' : '/dashboard', { replace: true });
     } catch (err) {
       setFormError(parseError(err).message);
     } finally {
@@ -37,7 +39,7 @@ export default function Login() {
   }
 
   return (
-    <AuthShell title="Welcome back" subtitle="Log in to see your meals, expenses and balance." footer={<>New here? <Link to="/register" className="font-semibold text-brand-700 hover:underline">Create an account</Link></>}>
+    <AuthShell title="Welcome back" subtitle="Log in to see your meals, expenses and balance." footer={registrationEnabled ? <>New here? <Link to="/register" className="font-semibold text-brand-700 hover:underline">Create an account</Link></> : <>Need an account? Ask an administrator to add you.</>}>
       <form onSubmit={submit} className="space-y-4" noValidate>
         {formError && <div role="alert" className="rounded-xl border border-red-200 bg-payable-soft px-3.5 py-2.5 text-sm text-payable">{formError}</div>}
         <Field label="Email" error={errors.email}>

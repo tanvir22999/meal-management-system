@@ -1,3 +1,4 @@
+import { useRegistrationEnabled } from '../hooks/useRegistrationEnabled.js';
 import { Link } from 'react-router-dom';
 import { ClipboardCheck, ReceiptText, Users, Calculator } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -31,18 +32,19 @@ function Plate() {
 }
 
 export default function Landing() {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, isAdmin } = useAuth();
+  const registrationEnabled = useRegistrationEnabled();
   return (
     <div className="min-h-screen bg-gradient-to-b from-white to-brand-50/40">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-4 py-5 sm:px-6">
         <Brand />
         <nav className="flex items-center gap-2" aria-label="Account">
           {isAuthenticated ? (
-            <Link to="/dashboard" className="btn-primary">Open dashboard</Link>
+            <Link to={isAdmin ? '/admin' : '/dashboard'} className="btn-primary">Open dashboard</Link>
           ) : (
             <>
               <Link to="/login" className="btn-secondary">Login</Link>
-              <Link to="/register" className="btn-primary">Register</Link>
+              {registrationEnabled && <Link to="/register" className="btn-primary">Register</Link>}
             </>
           )}
         </nav>
@@ -56,8 +58,8 @@ export default function Landing() {
               Track meals, manage expenses, and keep your shared account in sync. Everyone in the house sees the same numbers.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link to={isAuthenticated ? '/dashboard' : '/register'} className="btn-primary px-6">Get started</Link>
-              {!isAuthenticated && <Link to="/login" className="btn-secondary px-6">I already have an account</Link>}
+              <Link to={isAuthenticated ? '/dashboard' : registrationEnabled ? '/register' : '/login'} className="btn-primary px-6">{!isAuthenticated && !registrationEnabled ? 'Log in' : 'Get started'}</Link>
+              {!isAuthenticated && registrationEnabled && <Link to="/login" className="btn-secondary px-6">I already have an account</Link>}
             </div>
           </div>
           <div className="mx-auto aspect-square w-full max-w-sm md:max-w-md"><Plate /></div>

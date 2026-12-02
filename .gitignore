@@ -8,3 +8,11 @@ dist/
 !.vscode/settings.json
 !.vscode/launch.json
 !.vscode/extensions.json
+.env
+.env.*
+!.env.example
+
+*_backup.sql
+backup_*.sql
+/backup_before_admin.sql
+/meal_management_backup.sql

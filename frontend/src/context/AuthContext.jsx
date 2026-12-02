@@ -35,6 +35,7 @@ export function AuthProvider({ children }) {
   const accept = ({ token, user: u }) => {
     localStorage.setItem(TOKEN_KEY, token);
     setUser(u);
+    return u;
   };
 
   const value = useMemo(
@@ -42,6 +43,8 @@ export function AuthProvider({ children }) {
       user,
       loading,
       isAuthenticated: Boolean(user),
+      // UI convenience only - every admin API re-checks the role on the server.
+      isAdmin: user?.role === 'ADMIN',
       login: async (email, password) => accept((await api.post('/auth/login', { email, password })).data),
       register: async (payload) => accept((await api.post('/auth/register', payload)).data),
       logout: clear,

@@ -8,25 +8,31 @@ Dates are `YYYY-MM-DD`, months `YYYY-MM`.
 ## Errors
 
 ```json
-{ "error": { "code": "VALIDATION_ERROR", "message": "Please correct the highlighted fields", "details": { "fields": { "amount": "..." } } } }
+{ "message": "Validation failed", "errors": { "amount": "Amount must be greater than zero." } }
 ```
+
+`errors` (field -> message) is present only for validation and conflict errors.
 
 | Status | Meaning |
 |---|---|
-| 400 | Invalid input (field messages in `details.fields`) |
-| 401 | Missing, expired or tampered token; wrong credentials |
-| 403 | Editing another user's record, or writing to a closed month |
+| 400 | Invalid input |
+| 401 | Missing, expired or tampered token; wrong credentials; token issued before a password reset |
+| 403 | Not allowed: deactivated account, non-admin on an admin endpoint, editing another user's record, writing to a closed month, registration disabled |
 | 404 | Unknown record or route |
-| 409 | Email already registered |
+| 409 | Conflict: duplicate email, last active admin, member with financial history |
 | 429 | Too many auth attempts |
 
 ## Auth
 
 | Method | Path | Body | Success |
 |---|---|---|---|
-| POST | `/auth/register` | `name` (2-100), `email`, `password` | 201 `{ token, user:{id,name,email} }` |
-| POST | `/auth/login` | `email`, `password` | 200 `{ token, user }` |
+| GET | `/auth/config` | | 200 `{ registrationEnabled }` (public) |
+| POST | `/auth/register` | `name` (2-100), `email`, `password` | 201 `{ token, user:{id,name,email,role} }`. Always `MEMBER` (a `role` field is ignored). **403 when registration is disabled** (production default) |
+| POST | `/auth/login` | `email`, `password` | 200 `{ token, user }`. 401 bad credentials, **403 deactivated account** |
 | GET | `/auth/me` | | 200 `{ user }` |
+
+The JWT carries `sub` (user id) and `role`. The server still reloads role and `is_active` from the database on every
+request, so a stale or forged claim never grants access.
 
 ## Dashboard
 
@@ -84,3 +90,23 @@ Finished months are served from an immutable snapshot, so figures never change a
 ## Health
 
 `GET /health` returns `{ "status": "ok" }`.
+
+## Admin API
+
+Every `/admin/*` endpoint requires a valid token **and** the `ADMIN` role: **401** without a token, **403** for members.
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/admin/me` | `{ admin }` - the caller's profile |
+| GET | `/admin/dashboard?month=YYYY-MM` | `{ month, status, readOnly, members:{total,active,inactive,admins}, kpis, charts }`. `kpis`: `totalMembers`, `activeMembers`, `inactiveMembers`, `totalMeals`, `allTimeMeals`, `monthlyExpenses`, `monthlyPayments`, `mealRate`, `totalReceivable`, `totalPayable`. `charts`: `expensesByDay[]`, `paymentsByDay[]` (`{date,amount}`), `mealStats`, `memberActivity[]`, `monthlyTrend[]` (last 6 months) |
+| GET | `/admin/members` | Query: `q` (name/email search), `status` (`active`/`inactive`/`all`), `role`, `page`, `pageSize` (max 100, default 10), `sort` (`name`/`email`/`createdAt`), `order`. Returns `{ members[], pagination:{page,pageSize,total,totalPages} }`; each member: `id,name,email,role,isActive,createdAt,hasRecords` |
+| GET | `/admin/members/:id` | `{ member, lifetime, currentMonth:{month,mealRate,standing}, recentExpenses[], recentPayments[] }` |
+| POST | `/admin/members` | `name`, `email`, `password` -> 201 `{ member }`. Always role MEMBER. 409 duplicate email |
+| PUT | `/admin/members/:id` | `name`, `email`. 400 if `role`/`isActive` supplied. 403 when editing another admin |
+| PATCH | `/admin/members/:id/status` | `{ "isActive": true\|false }`. 409 if it would deactivate the last active admin |
+| PATCH | `/admin/members/:id/password` | `{ "password": "..." }` (8+ chars, letter + number). Signs the member out everywhere. 403 for another admin's account |
+| DELETE | `/admin/members/:id` | 409 if the member has any meals, expenses, payments or snapshots (deactivate instead) or is the last active admin; 400 for your own account |
+| GET | `/admin/reports/overview` | All-time totals, current-month payable/receivable groups, every billing month, top spenders, top eaters |
+| GET | `/admin/reports/monthly?month=YYYY-MM` | The month's full ledger (`totals`, `users[]`, `groups`), `expenses[]`, `payments[]`, `mealsByDay[]` |
+
+Password hashes and secrets are never returned by any endpoint.

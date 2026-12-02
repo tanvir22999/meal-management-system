@@ -12,6 +12,9 @@ import Expenses from './pages/Expenses.jsx';
 import Payments from './pages/Payments.jsx';
 import AllUsers from './pages/AllUsers.jsx';
 import History from './pages/History.jsx';
+import AdminDashboard from './pages/admin/AdminDashboard.jsx';
+import AdminMembers from './pages/admin/AdminMembers.jsx';
+import AdminReports from './pages/admin/AdminReports.jsx';
 
 function Protected({ children }) {
   const { isAuthenticated, loading } = useAuth();
@@ -19,10 +22,16 @@ function Protected({ children }) {
   return isAuthenticated ? children : <Navigate to="/login" replace />;
 }
 
+// UI-only guard: the server independently rejects every /api/admin request from a non-admin.
+function AdminOnly({ children }) {
+  const { isAdmin } = useAuth();
+  return isAdmin ? children : <Navigate to="/dashboard" replace />;
+}
+
 function GuestOnly({ children }) {
-  const { isAuthenticated, loading } = useAuth();
+  const { isAuthenticated, isAdmin, loading } = useAuth();
   if (loading) return <Spinner label="Checking your session…" />;
-  return isAuthenticated ? <Navigate to="/dashboard" replace /> : children;
+  return isAuthenticated ? <Navigate to={isAdmin ? '/admin' : '/dashboard'} replace /> : children;
 }
 
 export default function App() {
@@ -40,6 +49,9 @@ export default function App() {
             <Route path="/payments" element={<Payments />} />
             <Route path="/users" element={<AllUsers />} />
             <Route path="/history" element={<History />} />
+            <Route path="/admin" element={<AdminOnly><AdminDashboard /></AdminOnly>} />
+            <Route path="/admin/members" element={<AdminOnly><AdminMembers /></AdminOnly>} />
+            <Route path="/admin/reports" element={<AdminOnly><AdminReports /></AdminOnly>} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

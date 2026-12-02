@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import mysql from 'mysql2/promise';
 import { config } from '../src/config/env.js';
+import { applyMigrations } from './migrate.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const SQL_FILE = path.resolve(here, '../../database/database.sql');
@@ -21,6 +22,8 @@ export async function initDatabase({ reset = false, dbName = config.db.database 
   } finally {
     await connection.end();
   }
+  // Upgrades databases created before the role columns existed (no-op otherwise).
+  await applyMigrations({ dbName });
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

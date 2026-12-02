@@ -16,6 +16,13 @@ export function sanitizeText(value) {
     .trim();
 }
 
+export function passwordError(password) {
+  if (typeof password !== 'string' || password.length < 8) return 'Password must be at least 8 characters.';
+  if (password.length > 72) return 'Password must be 72 characters or fewer.';
+  if (!/[A-Za-z]/.test(password) || !/\d/.test(password)) return 'Password must contain at least one letter and one number.';
+  return null;
+}
+
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 export function validateRegistration(body = {}) {
@@ -30,10 +37,8 @@ export function validateRegistration(body = {}) {
   if (!email) errors.email = 'Email is required.';
   else if (email.length > 150 || !EMAIL_RE.test(email)) errors.email = 'Enter a valid email address.';
 
-  if (password.length < 8) errors.password = 'Password must be at least 8 characters.';
-  else if (password.length > 72) errors.password = 'Password must be 72 characters or fewer.';
-  else if (!/[A-Za-z]/.test(password) || !/\d/.test(password))
-    errors.password = 'Password must contain at least one letter and one number.';
+  const pwError = passwordError(password);
+  if (pwError) errors.password = pwError;
 
   if (body.confirmPassword !== undefined && body.confirmPassword !== password)
     errors.confirmPassword = 'Passwords do not match.';
@@ -102,3 +107,56 @@ export function parseMonthParam(value) {
 }
 
 export { monthOf };
+
+// ---------------------------------------------------------------- admin: member management
+
+/** Admin edits name/email only. Role and status have no public path through this endpoint. */
+export function validateMemberUpdate(body = {}) {
+  if (['role', 'isActive', 'is_active'].some((k) => k in body)) {
+    throw badRequest('Role and status cannot be changed here. Use the status endpoint; admin roles are managed only through the bootstrap CLI.');
+  }
+  const errors = {};
+  const name = sanitizeText(body.name);
+  const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
+  if (name.length < 2) errors.name = 'Full name must be at least 2 characters.';
+  else if (name.length > 100) errors.name = 'Full name must be 100 characters or fewer.';
+  if (!email) errors.email = 'Email is required.';
+  else if (email.length > 150 || !EMAIL_RE.test(email)) errors.email = 'Enter a valid email address.';
+  if (Object.keys(errors).length) throw badRequest('Validation failed', errors);
+  return { name, email };
+}
+
+export function validateStatus(body = {}) {
+  if (typeof body.isActive !== 'boolean') throw badRequest('Validation failed', { isActive: 'isActive must be true or false.' });
+  return { isActive: body.isActive };
+}
+
+export function validatePasswordReset(body = {}) {
+  const password = typeof body.password === 'string' ? body.password : '';
+  const err = passwordError(password);
+  if (err) throw badRequest('Validation failed', { password: err });
+  if (body.confirmPassword !== undefined && body.confirmPassword !== password) {
+    throw badRequest('Validation failed', { confirmPassword: 'Passwords do not match.' });
+  }
+  return { password };
+}
+
+export function parseId(value) {
+  const id = Number(value);
+  if (!Number.isInteger(id) || id <= 0) throw badRequest('Invalid id.');
+  return id;
+}
+
+const SORTS = { name: 'u.name', email: 'u.email', createdAt: 'u.created_at' };
+
+/** page / pageSize / q / status / role / sort / order - everything whitelisted, nothing interpolated. */
+export function parseMemberQuery(query = {}) {
+  const page = Math.max(1, Number.parseInt(query.page, 10) || 1);
+  const pageSize = Math.min(100, Math.max(1, Number.parseInt(query.pageSize, 10) || 10));
+  const q = sanitizeText(query.q ?? query.search ?? '').slice(0, 100);
+  const status = ['active', 'inactive'].includes(query.status) ? query.status : 'all';
+  const role = ['ADMIN', 'MEMBER'].includes(query.role) ? query.role : null;
+  const sortKey = Object.hasOwn(SORTS, query.sort) ? query.sort : 'createdAt';
+  const order = String(query.order).toLowerCase() === 'asc' ? 'ASC' : 'DESC';
+  return { page, pageSize, q, status, role, sortColumn: SORTS[sortKey], order };
+}

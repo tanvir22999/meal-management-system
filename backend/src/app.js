@@ -7,6 +7,7 @@ import dashboardRoutes from './routes/dashboard.js';
 import mealRoutes from './routes/meals.js';
 import usersRoutes from './routes/users.js';
 import historyRoutes from './routes/history.js';
+import adminRoutes from './routes/admin.js';
 import { createTransactionRouter } from './routes/transactions.js';
 import { notFoundHandler, errorHandler } from './middleware/errorHandler.js';
 
@@ -25,6 +26,7 @@ export function createApp() {
   app.use('/api/payments', createTransactionRouter('payment'));
   app.use('/api/users', usersRoutes);
   app.use('/api/history', historyRoutes);
+  app.use('/api/admin', adminRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

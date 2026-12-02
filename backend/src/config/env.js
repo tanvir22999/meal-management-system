@@ -19,13 +19,25 @@ export const config = {
     user: process.env.DB_USER || 'root',
     password: process.env.DB_PASSWORD ?? '',
     database: process.env.DB_NAME || 'meal_management',
-  },
+    allowPublicKeyRetrieval: true,
+},
   jwtSecret: process.env.JWT_SECRET || '',
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
   // SRS 2.4: bcrypt with >= 10 salt rounds is mandatory.
   bcryptRounds: Math.max(10, num(process.env.BCRYPT_ROUNDS, 10)),
-  authRateLimitMax: num(process.env.AUTH_RATE_LIMIT_MAX, 100),
+  authRateLimitMax: num(process.env.AUTH_RATE_LIMIT_MAX, 30),
 };
+
+/**
+ * Public self-registration. ON in development, OFF in production unless ALLOW_REGISTRATION=true.
+ * Read at call time so it can be switched without re-importing the app (and in tests).
+ */
+export function registrationEnabled() {
+  const flag = (process.env.ALLOW_REGISTRATION ?? '').trim().toLowerCase();
+  if (flag === 'true' || flag === '1') return true;
+  if (flag === 'false' || flag === '0') return false;
+  return (process.env.NODE_ENV || 'development') !== 'production';
+}
 
 export function assertConfig() {
   if (!config.jwtSecret || config.jwtSecret.length < 16 || config.jwtSecret.startsWith('replace_with')) {

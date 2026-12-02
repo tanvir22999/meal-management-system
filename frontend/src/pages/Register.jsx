@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { parseError } from '../api/client.js';
+import { useRegistrationEnabled } from '../hooks/useRegistrationEnabled.js';
 import { Field } from '../components/ui.jsx';
 import AuthShell from './AuthShell.jsx';
 
@@ -19,6 +20,7 @@ function validate(f) {
 
 export default function Register() {
   const { register } = useAuth();
+  const registrationEnabled = useRegistrationEnabled();
   const navigate = useNavigate();
   const [form, setForm] = useState({ name: '', email: '', password: '', confirmPassword: '' });
   const [errors, setErrors] = useState({});
@@ -61,6 +63,14 @@ export default function Register() {
       )}
     </Field>
   );
+
+  if (!registrationEnabled) {
+    return (
+      <AuthShell title="Registration is closed" subtitle="Accounts are created by an administrator." footer={<Link to="/login" className="font-semibold text-brand-700 hover:underline">Back to log in</Link>}>
+        <p className="text-sm text-slate-600">Ask your administrator to add you as a member, then log in with the email and password they give you.</p>
+      </AuthShell>
+    );
+  }
 
   return (
     <AuthShell title="Create your account" subtitle="Join your household's shared meal ledger." footer={<>Already registered? <Link to="/login" className="font-semibold text-brand-700 hover:underline">Log in</Link></>}>

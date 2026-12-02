@@ -7,7 +7,9 @@
 --   npm run db:init   (from /backend, uses the DB_* values in .env)
 --
 -- Safe to re-run: tables use IF NOT EXISTS and sample rows use INSERT IGNORE.
--- Sample login for every sample user: password  Password@123
+-- Sample members (all role MEMBER): rahim/karim/sakib/jahid@example.com, password  password123
+-- There is NO default admin. Create the first one with:  cd backend && npm run admin:create
+-- Existing databases: run  npm run db:migrate  (see database/migrations/).
 -- Money columns are DECIMAL(10,2) (meal rate DECIMAL(10,4)); never FLOAT.
 -- =====================================================================
 
@@ -21,9 +23,13 @@ CREATE TABLE IF NOT EXISTS users (
   name          VARCHAR(100) NOT NULL,
   email         VARCHAR(150) NOT NULL,
   password_hash VARCHAR(255) NOT NULL,
+  role          ENUM('ADMIN','MEMBER') NOT NULL DEFAULT 'MEMBER',
+  is_active     TINYINT(1)   NOT NULL DEFAULT 1,
+  password_changed_at TIMESTAMP NULL DEFAULT NULL,
   created_at    TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
-  UNIQUE KEY uq_users_email (email)
+  UNIQUE KEY uq_users_email (email),
+  KEY idx_users_role_active (role, is_active)
 ) ENGINE=InnoDB;
 
 -- ---------- meals (one row per user per day) ----------
