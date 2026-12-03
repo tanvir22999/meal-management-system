@@ -118,10 +118,17 @@ export async function archiveAllPastMonths() {
   const now = currentMonth();
   const [rows] = await pool.query(
     `SELECT DISTINCT ym AS month_key FROM (
-        SELECT DATE_FORMAT(meal_date,    '%Y-%m') AS ym FROM meals
-        UNION SELECT DATE_FORMAT(expense_date, '%Y-%m') FROM expenses
-        UNION SELECT DATE_FORMAT(payment_date, '%Y-%m') FROM payments
-     ) t WHERE ym < ? AND ym NOT IN (SELECT month_key FROM monthly_snapshots)`,
+        SELECT DATE_FORMAT(meal_date, '%Y-%m') AS ym FROM meals
+        UNION
+        SELECT DATE_FORMAT(expense_date, '%Y-%m') FROM expenses
+        UNION
+        SELECT DATE_FORMAT(payment_date, '%Y-%m') FROM payments
+     ) t
+     WHERE ym COLLATE utf8mb4_unicode_ci < ?
+       AND ym COLLATE utf8mb4_unicode_ci NOT IN (
+         SELECT month_key COLLATE utf8mb4_unicode_ci
+         FROM monthly_snapshots
+       )`,
     [now]
   );
   for (const r of rows) await createSnapshot(r.month_key);

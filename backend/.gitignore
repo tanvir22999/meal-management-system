@@ -1,2 +1,5 @@
 node_modules
 .env
+
+.env.tidb
+.env for meal management system.txt

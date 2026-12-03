@@ -1,3 +1,4 @@
+
 import 'dotenv/config';
 
 const num = (value, fallback) => {
@@ -20,7 +21,10 @@ export const config = {
     password: process.env.DB_PASSWORD ?? '',
     database: process.env.DB_NAME || 'meal_management',
     allowPublicKeyRetrieval: true,
-},
+    ssl: process.env.DB_SSL === 'true'
+      ? { minVersion: 'TLSv1.2' }
+      : undefined,
+  },
   jwtSecret: process.env.JWT_SECRET || '',
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
   // SRS 2.4: bcrypt with >= 10 salt rounds is mandatory.
