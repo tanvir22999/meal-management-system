@@ -16,10 +16,16 @@ try {
   const archived = await archiveAllPastMonths();
   if (archived.length) console.log(`[archive] Created snapshots for: ${archived.join(', ')}`);
 } catch (err) {
-  console.error(`\n[db] Cannot reach MySQL (${err.code || err.message}).`);
-  console.error('     Check DB_* values in backend/.env and that you ran: npm run db:init\n');
+  console.error('\n[db] Database connection/startup failed.');
+  console.error('[db] Diagnostic details:', {
+    code: err.code,
+    errno: err.errno,
+    sqlState: err.sqlState,
+    message: err.message,
+    causeCode: err.cause?.code,
+    causeMessage: err.cause?.message,
+  });
   process.exit(1);
 }
-
 const app = createApp();
 app.listen(config.port, () => console.log(`[api] MMS API listening on http://localhost:${config.port}`));
