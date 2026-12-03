@@ -192,3 +192,17 @@ cd ../backend && NODE_ENV=production npm start
 
 Serve `frontend/dist` from a web server that proxies `/api` to the backend, or set `VITE_API_URL` before building
 and add the frontend origin to `CLIENT_ORIGIN`.
+
+## Live Demo
+
+ **Live Website:** https://mealsystem-pearl.vercel.app/
+
+## Source Code
+
+**GitHub Repository:** https://github.com/tanvir22999/meal-management-system
+
+## Deployment
+
+- Frontend: Vercel
+- Backend: Render
+- Database: TiDB Cloud
